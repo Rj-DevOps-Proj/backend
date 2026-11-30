@@ -3,7 +3,7 @@ name: Create Student CI/CD Pipeline
 on:
   push:
     branches: [main, master]
-    tags: ['v*']
+    tags: ["v*"]
     paths:
       - "CreateStudentSvc/**"
       - ".github/workflows/create-student.yml"
@@ -16,7 +16,7 @@ on:
 env:
   BACKEND_DIR: CreateStudentSvc
   DOCKER_REPOSITORY: ${{ vars.DOCKERHUB_USERNAME }}/devops_testing
-  IMAGE_NAME: 'create-student-service'
+  IMAGE_NAME: "create-student-service"
   IMAGE_TAG: ${{ github.sha }}
 
 defaults:
@@ -24,7 +24,7 @@ defaults:
     shell: bash
 
 jobs:
-  stage-1-test:
+  testing:
     name: Python tests
     runs-on: [self-hosted, linux]
     services:
@@ -62,39 +62,36 @@ jobs:
           source "$HOME/master/bin/activate"
           python -m pytest -q
 
-  stage-2-sonar:
-    name: Sonar analysis
-    needs: stage-1-test
+  Sonar:
+    name: Build and analyze
     runs-on: [self-hosted, linux]
-
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
           fetch-depth: 0
 
-      - name: Detect Python version
-        run: |
-          source "$HOME/master/bin/activate"
-          echo "PYTHON_VERSION=$(python -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")')" >> "$GITHUB_ENV"
+      # This step should build, test and generate coverage reports
+      - name: Build and test
+        run: <build + test + generate coverage reports>
 
-      - name: SonarCloud analysis
-        uses: SonarSource/sonarcloud-github-action@master
+      - name: Cache SonarQube packages
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.sonar/cache
+          key: ${{ runner.os }}-sonar
+          restore-keys: ${{ runner.os }}-sonar
+
+      - name: SonarQube Scan
+        uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         with:
-          projectBaseDir: .
           args: >
             -Dsonar.organization=${{ vars.SONAR_ORGANIZATION }}
             -Dsonar.projectKey=${{ vars.SONAR_PROJECT_KEY }}
-            -Dsonar.sources=app.py,services
-            -Dsonar.tests=test_app.py
-            -Dsonar.test.inclusions=**/test*.py
-            -Dsonar.python.version=${{ env.PYTHON_VERSION }}
-            -Dsonar.exclusions=**/__pycache__/**,**/.venv/**,**/data/**,**/__init__.py
 
-  stage-3-build-scan-push:
+  Docker:
     name: Build, scan, and push image
     runs-on: [self-hosted, linux]
 
@@ -106,7 +103,7 @@ jobs:
         run: |
           docker build -t "${{ env.DOCKER_REPOSITORY }}:${{ env.IMAGE_TAG }}" "${{ env.BACKEND_DIR }}"
           docker tag "${{ env.DOCKER_REPOSITORY }}:${{ env.IMAGE_TAG }}" "${{ env.DOCKER_REPOSITORY }}:${{ env.IMAGE_NAME }}-latest"
-      
+
       #- name: Scan Docker image with Trivy
       #  uses: aquasecurity/trivy-action@v0.36.0
       #  with:
