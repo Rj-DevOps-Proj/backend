@@ -71,7 +71,6 @@ jobs:
         with:
           fetch-depth: 0
 
-      # This step should build, test and generate coverage reports
       - name: Build and test
         run: <build + test + generate coverage reports>
 
