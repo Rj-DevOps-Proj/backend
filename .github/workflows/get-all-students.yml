@@ -67,7 +67,7 @@ jobs:
           echo "pytest --cov=${{ env.WORKING_DIR }} --cov-report=xml:coverage --cov-branch --cov-config=.coveragerc"
 
   sonar:
-    name: Build and analyze
+    name: SonarQube
     runs-on: [self-hosted, linux]
     needs: testing
     steps:
@@ -93,7 +93,7 @@ jobs:
             -Dsonar.projectKey=${{ vars.SONAR_PROJECT_KEY }}
 
   docker:
-    name: Build, scan, and push image
+    name: Docker Build & Push
     runs-on: [self-hosted, linux]
     needs: testing
     steps:
@@ -133,7 +133,7 @@ jobs:
           docker image rm "${{ env.DOCKER_REPOSITORY }}:${{ env.IMAGE_NAME }}-latest" >/dev/null 2>&1 || true
 
   release-tag:
-    name: Generate tag and a release
+    name: Release Tag
     runs-on: [self-hosted, linux]
     needs: [testing, docker]
     env:
