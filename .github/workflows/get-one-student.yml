@@ -60,10 +60,10 @@ jobs:
           TEST_DATABASE_URL: postgresql://student_test:student_test@localhost:${{ job.services.postgres.ports[5432] }}/student_test
         run: |
           source "$HOME/master/bin/activate"
-          #pytest --cov=${{ env.WORKING_DIR }} --cov-report=xml:coverage --cov-branch --cov-config=.coveragerc
           pytest -q
+          echo "pytest --cov=${{ env.WORKING_DIR }} --cov-report=xml:coverage --cov-branch --cov-config=.coveragerc"
 
-  Sonar:
+  sonar:
     name: Build and analyze
     runs-on: [self-hosted, linux]
     steps:
@@ -88,7 +88,7 @@ jobs:
             -Dsonar.organization=${{ vars.SONAR_ORGANIZATION }}
             -Dsonar.projectKey=${{ vars.SONAR_PROJECT_KEY }}
 
-  Docker:
+  docker:
     name: Build, scan, and push image
     runs-on: [self-hosted, linux]
 
@@ -127,3 +127,32 @@ jobs:
         run: |
           docker image rm "${{ env.DOCKER_REPOSITORY }}:${{ env.IMAGE_TAG }}" >/dev/null 2>&1 || true
           docker image rm "${{ env.DOCKER_REPOSITORY }}:${{ env.IMAGE_NAME }}-latest" >/dev/null 2>&1 || true
+
+  release-tag:
+    name: Generate tag and a release
+    runs-on: [self-hosted, linux]
+    needs: [testing, sonar, docker]
+    env:
+      GH_VERSION: 2.106.0
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Install GitHub CLI (if missing)
+        run: |
+          set -euo pipefail
+          if ! command -v gh &> /dev/null; then
+            mkdir -p ~/.local/bin
+            curl -fsSL "https://github.com/cli/cli/releases/download/v${{env.GH_VERSION}}/gh_${{env.GH_VERSION}}_linux_amd64.tar.gz" | tar xz -C /tmp
+            mv "/tmp/gh_${{env.GH_VERSION}}_linux_amd64/bin/gh" ~/.local/bin/gh
+            echo "$HOME/.local/bin" >> $GITHUB_PATH
+          fi
+
+      - name: Create Tag and Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG_NAME: v1.0.${{ github.run_number }}
+        run: |
+          gh release create "$TAG_NAME" \
+            --title "Release $TAG_NAME" \
+            --generate-notes
