@@ -60,7 +60,7 @@ jobs:
           TEST_DATABASE_URL: postgresql://student_test:student_test@localhost:${{ job.services.postgres.ports[5432] }}/student_test
         run: |
           source "$HOME/master/bin/activate"
-          pytest --cov=${{ env.WORKING_DIR }} --cov-report=xml:coverage --cov-branch
+          pytest --cov=${{ env.WORKING_DIR }} --cov-report=xml:coverage --cov-branch --cov-config=.coveragerc
 
   Sonar:
     name: Build and analyze
