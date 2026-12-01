@@ -140,6 +140,15 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
 
+      - name: Install GitHub CLI (if missing)
+        run: |
+          if ! command -v gh &> /dev/null; then
+            mkdir -p ~/.local/bin
+            curl -sL https://github.com | tar xz -C /tmp
+            mv /tmp/gh_2.67.0_linux_amd64/bin/gh ~/.local/bin/
+            echo "$HOME/.local/bin" >> $GITHUB_PATH
+          fi
+
       - name: Create Tag and Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
