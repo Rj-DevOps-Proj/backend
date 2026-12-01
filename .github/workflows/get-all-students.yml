@@ -3,7 +3,7 @@ name: Get-All Students CI/CD Pipeline
 on:
   push:
     branches: [main, master]
-    tags: ['v*']
+    tags: ["v*"]
     paths:
       - "GetAllStudentsSvc/**"
       - ".github/workflows/get-all-students.yml"
@@ -16,12 +16,15 @@ on:
 env:
   WORKING_DIR: GetAllStudentsSvc
   DOCKER_REPOSITORY: ${{ vars.DOCKERHUB_USERNAME }}/devops_testing
-  IMAGE_NAME: 'get-all-students-service'
+  IMAGE_NAME: "get-all-students-service"
   IMAGE_TAG: ${{ github.sha }}
 
 defaults:
   run:
     shell: bash
+
+permissions:
+  contents: write
 
 jobs:
   testing:
@@ -66,6 +69,7 @@ jobs:
   sonar:
     name: Build and analyze
     runs-on: [self-hosted, linux]
+    needs: testing
     steps:
       - name: Checkout repository
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
@@ -91,7 +95,7 @@ jobs:
   docker:
     name: Build, scan, and push image
     runs-on: [self-hosted, linux]
-
+    needs: testing
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -131,7 +135,7 @@ jobs:
   release-tag:
     name: Generate tag and a release
     runs-on: [self-hosted, linux]
-    needs: [testing, sonar, docker]
+    needs: [testing, docker]
     env:
       GH_VERSION: 2.106.0
     steps:
