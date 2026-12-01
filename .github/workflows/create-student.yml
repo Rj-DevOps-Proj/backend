@@ -23,7 +23,6 @@ defaults:
   run:
     shell: bash
 
-
 permissions:
   contents: write
 
@@ -136,23 +135,26 @@ jobs:
     name: Generate tag and a release
     runs-on: [self-hosted, linux]
     #needs: [testing, Sonar, Docker]
+    env:
+      GH_VERSION: 2.106.0
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
 
       - name: Install GitHub CLI (if missing)
         run: |
+          set -euo pipefail
           if ! command -v gh &> /dev/null; then
             mkdir -p ~/.local/bin
-            curl -sL https://github.com | tar xz -C /tmp
-            mv /tmp/gh_2.67.0_linux_amd64/bin/gh ~/.local/bin/
+            curl -fsSL "https://github.com/cli/cli/releases/download/v${{env.GH_VERSION}}/gh_${{env.GH_VERSION}}_linux_amd64.tar.gz" | tar xz -C /tmp
+            mv "/tmp/gh_${{env.GH_VERSION}}_linux_amd64/bin/gh" ~/.local/bin/gh
             echo "$HOME/.local/bin" >> $GITHUB_PATH
           fi
 
       - name: Create Tag and Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG_NAME: v1.0.${{ github.run_number }} # Example dynamic version
+          TAG_NAME: v1.0.${{ github.run_number }}
         run: |
           gh release create "$TAG_NAME" \
             --title "Release $TAG_NAME" \
