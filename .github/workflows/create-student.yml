@@ -28,7 +28,7 @@ permissions:
   contents: write
 
 jobs:
-  # testing:
+  # resting:
   #   name: Python tests
   #   runs-on: [self-hosted, linux]
   #   services:
@@ -67,7 +67,7 @@ jobs:
   #         pytest -q
   #         echo "pytest --cov=${{ env.WORKING_DIR }} --cov-report=xml:coverage --cov-branch --cov-config=.coveragerc"
 
-  # Sonar:
+  # sonar:
   #   name: Build and analyze
   #   runs-on: [self-hosted, linux]
   #   steps:
@@ -92,7 +92,7 @@ jobs:
   #           -Dsonar.organization=${{ vars.SONAR_ORGANIZATION }}
   #           -Dsonar.projectKey=${{ vars.SONAR_PROJECT_KEY }}
 
-  # Docker:
+  # docker:
   #   name: Build, scan, and push image
   #   runs-on: [self-hosted, linux]
 
@@ -132,21 +132,19 @@ jobs:
   #         docker image rm "${{ env.DOCKER_REPOSITORY }}:${{ env.IMAGE_TAG }}" >/dev/null 2>&1 || true
   #         docker image rm "${{ env.DOCKER_REPOSITORY }}:${{ env.IMAGE_NAME }}-latest" >/dev/null 2>&1 || true
 
-  tag:
+  release-tag:
     name: Generate tag and a release
     runs-on: [self-hosted, linux]
     #needs: [testing, Sonar, Docker]
     steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
+      - name: Checkout repository
+        uses: actions/checkout@v7
 
-      - name: Bump and push tag
-        id: tag_version
-        uses: mathieudutour/github-tag-action@v7
-        with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Create release
-        if: steps.tag_version.outputs.new_tag != ''
-        uses: ncipollo/release-action@v1.21.0
+      - name: Create Tag and Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG_NAME: v1.0.${{ github.run_number }} # Example dynamic version
+        run: |
+          gh release create "$TAG_NAME" \
+            --title "Release $TAG_NAME" \
+            --generate-notes
