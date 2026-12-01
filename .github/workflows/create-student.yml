@@ -149,4 +149,4 @@ jobs:
 
       - name: Create release
         if: steps.tag_version.outputs.new_tag != ''
-        uses: ncipollo/release-action@v1
+        uses: ncipollo/release-action@v1.21.0
