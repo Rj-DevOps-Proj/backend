@@ -8,6 +8,7 @@ on:
       - ".github/workflows/create-student.yml"
   pull_request:
     branches: [main]
+    types: [opened, synchronize, reopened]
     paths:
       - "CreateStudentSvc/**"
       - ".github/workflows/create-student.yml"
@@ -18,7 +19,7 @@ env:
   TAG_PREFIX: c
   WORKING_DIR: CreateStudentSvc
   DOCKER_REPOSITORY: ${{ vars.DOCKERHUB_USERNAME }}/devops_testing
-  IMAGE_NAME: "create-student-service"
+  IMAGE_NAME: create-student-service
   IMAGE_TAG: ${{ github.sha }}
 
 defaults:
