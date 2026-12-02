@@ -13,9 +13,9 @@ on:
       - ".github/workflows/create-student.yml"
 
 env:
-  INFRA_DIR_PATH: infra/backend/create-student
-  INFRA_DIR_NAME: create-student
+  INFRA_DIR: backend/create-student
   INFRA_REPO: Rj-DevOps-Proj/infra
+  TAG_PREFIX: c
   WORKING_DIR: CreateStudentSvc
   DOCKER_REPOSITORY: ${{ vars.DOCKERHUB_USERNAME }}/devops_testing
   IMAGE_NAME: "create-student-service"
@@ -97,7 +97,7 @@ jobs:
   docker:
     name: Docker Build & Push
     runs-on: [self-hosted, linux]
-    needs: sonar
+    needs: testing
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -161,7 +161,7 @@ jobs:
         id: create-release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG_NAME: ${{ env.WORKING_DIR }}-v1.0.${{ github.run_number }}
+          TAG_NAME: ${{ env.TAG_PREFIX }}-v1.0.${{ github.run_number }}
         run: |
           gh release create "$TAG_NAME" \
             --title "Release $TAG_NAME" \
@@ -197,7 +197,7 @@ jobs:
 
       - uses: hashicorp/setup-terraform@v4
       - name: Versioning & Formatting
-        working-directory: ${{ env.INFRA_DIR_PATH }}
+        working-directory: infra/${{ env.INFRA_DIR }}
         run: |
           sed -i '/version/c\app_version="${{env.TAG_NAME}}"' terraform.tfvars && terraform fmt
           terraform fmt
@@ -207,16 +207,16 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.INFRA_REPO_TOKEN }}
         run: |
-          branch="update-${{env.INFRA_DIR_NAME}}-${{env.TAG_NAME}}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          branch="update-${{env.TAG_NAME}}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
           git switch -c "$branch"
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add ${{ env.INFRA_DIR_NAME }}/terraform.tfvars
-          git commit -m "Update ${{env.INFRA_DIR_NAME}} version to ${{env.TAG_NAME}}"
+          git add ${{ env.INFRA_DIR }}/terraform.tfvars
+          git commit -m "Update ${{env.INFRA_DIR}} version to ${{env.TAG_NAME}}"
           git push --set-upstream origin "$branch"
           gh pr create \
             --repo ${{ env.INFRA_REPO }} \
             --base main \
             --head "$branch" \
-            --title "Update ${{env.INFRA_DIR_NAME}} version to ${{env.TAG_NAME}}" \
-            --body "Update the ${{env.INFRA_DIR_NAME}} version to ${{env.TAG_NAME}}."
+            --title "Update ${{env.INFRA_DIR}} version to ${{env.TAG_NAME}}" \
+            --body "Update the ${{env.INFRA_DIR}} version to ${{env.TAG_NAME}}."
