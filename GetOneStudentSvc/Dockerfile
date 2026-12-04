@@ -19,14 +19,14 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PATH="/opt/venv/bin:$PATH" \
     PGHOST=database \
     PGPORT=5432 \
-    PORT=5003
+    PORT=5001 \
+    HOST=0.0.0.0
 
 COPY --from=builder /opt/venv /opt/venv
 
 COPY services ./services
 COPY app.py .
 
-EXPOSE 5003
+EXPOSE 5001
 
-CMD ["python", "app.py"]
-
+CMD ["sh", "-c", "exec gunicorn --bind ${HOST}:${PORT} --access-logfile - --error-logfile - app:app"]
