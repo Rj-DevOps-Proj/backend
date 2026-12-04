@@ -6,3 +6,7 @@ data/
 .git/
 .gitignore
 README.md
+.coveragerc
+constraints.txt
+sonar-project.properties
+test_app.py

@@ -1,24 +1,32 @@
-FROM python:3.15-rc
+FROM python:3.15.2-alpine3.24 AS builder
 
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends curl \
-    && rm -rf /var/lib/apt/lists/*
-    
 WORKDIR /app
 
-ENV PYTHONDONTWRITEBYTECODE=1 \
-    PYTHONUNBUFFERED=1 \
-    PGHOST=database \
-    PGPORT=5432 \
-    PORT=5001
+RUN python -m venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH"
 
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
+FROM python:3.15.2-alpine3.24
+
+RUN apk add --no-cache curl
+
+WORKDIR /app
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PATH="/opt/venv/bin:$PATH" \
+    PGHOST=database \
+    PGPORT=5432 \
+    PORT=5003
+
+COPY --from=builder /opt/venv /opt/venv
+
 COPY services ./services
 COPY app.py .
 
-EXPOSE 5001
+EXPOSE 5003
 
 CMD ["python", "app.py"]
 
